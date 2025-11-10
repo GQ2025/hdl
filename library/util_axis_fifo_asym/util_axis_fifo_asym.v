@@ -136,8 +136,6 @@ module util_axis_fifo_asym #(
   wire [RATIO-1:0]                 s_axis_almost_full_int_s;
   wire [RATIO*A_ADDRESS_WIDTH-1:0] s_axis_room_int_s;
 
-  wire m_axis_valid_int;
-
   // instantiate the FIFOs
   genvar i;
   generate
@@ -408,8 +406,7 @@ module util_axis_fifo_asym #(
       end
 
       // VALID/EMPTY/ALMOST_EMPTY is driven by the current atomic instance
-      assign m_axis_valid_int = m_axis_valid_int_s >> m_axis_counter;
-      assign m_axis_valid = m_axis_valid_int & (|m_axis_tkeep);
+      assign m_axis_valid = m_axis_valid_int_s >> m_axis_counter;
 
       if (TLAST_EN) begin
         assign m_axis_tlast = m_axis_tlast_int_s >> m_axis_counter;
@@ -489,12 +486,10 @@ module util_axis_fifo_asym #(
       // if every instance has a valid data, the interface has valid data,
       // otherwise valid is asserted only if TLAST is asserted
       if (TLAST_EN) begin
-        assign m_axis_valid_int = (|(m_axis_tlast_int_s & m_axis_valid_int_s)) ? 1'b1 : &m_axis_valid_int_s;
+        assign m_axis_valid = (|(m_axis_tlast_int_s & m_axis_valid_int_s)) ? 1'b1 : &m_axis_valid_int_s;
       end else begin
-        assign m_axis_valid_int = &m_axis_valid_int_s;
+        assign m_axis_valid = &m_axis_valid_int_s;
       end
-
-      assign m_axis_valid = m_axis_valid_int;
 
       // if one of the atomic instance is empty, m_axis_empty should be asserted
       assign m_axis_empty = |m_axis_empty_int_s;
@@ -563,7 +558,7 @@ module util_axis_fifo_asym #(
         if (!m_axis_aresetn) begin
           m_axis_counter <= 0;
         end else begin
-          if (m_axis_ready && m_axis_valid_int) begin
+          if (m_axis_ready && m_axis_valid) begin
             m_axis_counter <= m_axis_counter + 1'b1;
           end
         end
